@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kemo by Saga</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: yellow; color: black; text-align: center; padding: 10px; margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        h1 { font-size: 42px; margin: 15px 0 5px 0; letter-spacing: 2px; font-weight: 900; }
+        .subtitle { font-size: 11px; font-weight: bold; margin-bottom: 10px; opacity: 0.8; text-transform: uppercase; }
+        
+        .box { border: 3px solid black; padding: 15px; border-radius: 15px; background: rgba(255,255,255,0.4); margin-bottom: 10px; }
+        #fras { width: 100%; padding: 15px; font-size: 18px; font-weight: bold; border: 2px solid black; border-radius: 10px; margin: 5px 0; box-sizing: border-box; background-color: white; transition: background-color 0.3s; -webkit-appearance: none; }
+        select { padding:15px; font-weight:bold; width: 100%; border: 2px solid black; border-radius: 10px; margin-bottom: 10px; font-size: 16px; background: white; -webkit-appearance: none; }
+        
+        .btn-group { display: flex; justify-content: center; gap: 8px; width: 100%; margin: 10px auto; }
+        .btn-start { background: #444; color: white; flex: 1; }
+        .btn-play { background: black; color: yellow; flex: 2; font-size: 20px; }
+        .btn-clear { background: white; color: black; flex: 1; }
+        .btn-sort { background: #008CBA; color: white; width: 100%; margin: 10px auto; display: none; font-size: 20px; border: 2px solid black; border-radius: 12px; padding: 15px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #005f7a; }
+        .btn-sort:active { transform: translateY(2px); box-shadow: none; }
+        
+        button { padding: 15px; border-radius: 12px; font-weight: bold; border: 2px solid black; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+        .pulse-green { animation: pulse-green-animation 1.5s infinite; }
+        @keyframes pulse-green-animation {
+            0% { box-shadow: 0 0 0px #00cd00; }
+            50% { box-shadow: 0 0 20px #00cd00; border-color: #00cd00; }
+            100% { box-shadow: 0 0 0px #00cd00; }
+        }
+
+        .saga-status-box { background: #e0e0e0; border-radius: 20px; padding: 15px; width: 100%; margin: 10px auto; display: flex; align-items: center; gap: 10px; min-height: 70px; box-sizing: border-box; border: 1px solid #ccc; }
+        .speaker-icon { font-size: 24px; color: #888; transition: color 0.3s; flex-shrink: 0; }
+        .speaker-active { color: #00cd00 !important; text-shadow: 0 0 10px #00ff00; }
+        .saga-text { font-style: italic; font-size: 14px; text-align: left; margin: 0; flex: 1; color: #333; }
+
+        .result-container { background: red; border: 4px solid black; border-radius: 20px; padding: 15px; margin: 10px auto; width: 100%; min-height: 120px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; box-sizing: border-box; }
+        .keno-ball { width: 44px; height: 44px; background: radial-gradient(circle at 12px 12px, yellow, #ffcc00); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 18px; color: black; font-weight: bold; border: 2px solid black; box-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        
+        .history { margin-top: 15px; text-align: left; background: white; border: 2px solid black; border-radius: 10px; padding: 12px; font-size: 14px; }
+        .hist-item { border-bottom: 1px solid #eee; padding: 10px 0; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .hist-item:last-child { border-bottom: none; }
+        footer { margin-top: auto; padding: 20px; font-size: 12px; font-weight: bold; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+    <h1>KEMO</h1>
+    <div class="subtitle">Powered by Saga & TooMuchProds</div>
+
+    <div class="box">
+        <select id="nivå">
+            <option value="11" selected>Nivå 11</option>
+            <option value="10">Nivå 10</option><option value="9">Nivå 9</option>
+            <option value="8">Nivå 8</option><option value="7">Nivå 7</option>
+            <option value="6">Nivå 6</option><option value="5">Nivå 5</option>
+            <option value="4">Nivå 4</option><option value="3">Nivå 3</option>
+            <option value="2">Nivå 2</option><option value="1">Nivå 1</option>
+        </select>
+        <input type="text" id="fras" placeholder="Skriv eller tala in ordfras..." autocomplete="off">
+        
+        <div class="btn-group">
+            <button class="btn-start" onclick="valkommen()">START</button>
+            <button id="main-play-btn" class="btn-play" onclick="hanteraSpelaKnapp()">SPELA</button>
+            <button class="btn-clear" onclick="rensaSkarm()">RENSA</button>
+        </div>
+    </div>
+
+    <div class="saga-status-box">
+        <div id="speaker" class="speaker-icon">🔊</div>
+        <p id="saga-msg" class="saga-text">Väntar på din turkänsla...</p>
+    </div>
+
+    <div class="result-container" id="resultat"></div>
+    <button id="sort-btn" class="btn-sort" onclick="finalSortering()">SORTERA RADEN</button>
+
+    <div class="history">
+        <h3 style="margin:0 0 2px 0; font-size: 14px;">Historik</h3>
+        <p style="margin:0 0 8px 0; font-size: 11px; color: #666;">Tryck på en rad för att spela igen</p>
+        <div id="historik-lista">Inga sparade rader än.</div>
+    </div>
+    <footer>© 2026 TOOMUCHPRODS</footer>
+
+    <script>
+        const alfabet = " abcdefghijklmnopqrstuvwxyzåäö";
+        let nuvarandeRad = [];
+        let historikData = [];
+        let bekräftat = false;
+        let nuvarandeFras = "";
+
+        function sagaTalar(text) {
+            window.speechSynthesis.cancel();
+            const m = new SpeechSynthesisUtterance(text);
+            m.lang = 'sv-SE';
+            m.onstart = () => { document.getElementById('speaker').classList.add('speaker-active'); document.getElementById('saga-msg').innerText = text; };
+            m.onend = () => { document.getElementById('speaker').classList.remove('speaker-active'); };
+            window.speechSynthesis.speak(m);
+        }
+
+        function valkommen() {
+            sagaTalar("Välkommen till Kemo – din personliga Kenonummer-generator! Jag har förvalt Nivå 11. Skriv eller tala in din fras, tryck sedan SPELA.");
+        }
+
+        function rensaSkarm() {
+            bekräftat = false;
+            const f = document.getElementById('fras');
+            const b = document.getElementById('main-play-btn');
+            f.value = ""; f.style.backgroundColor = "white";
+            b.classList.remove('pulse-green'); b.innerText = "SPELA";
+            document.getElementById('resultat').innerHTML = "";
+            document.getElementById('sort-btn').style.display = "none";
+            document.getElementById('saga-msg').innerText = "Väntar på din turkänsla...";
+            window.speechSynthesis.cancel();
+        }
+
+        function hanteraSpelaKnapp() {
+            const f = document.getElementById('fras');
+            const b = document.getElementById('main-play-btn');
+            const fras = f.value.trim();
+            const n = parseInt(document.getElementById('nivå').value);
+
+            if(!fras) { sagaTalar("Skriv eller tala in en ordfras först."); return; }
+
+            let gs = [];
+            for(let c of fras.toLowerCase()) { let i = alfabet.indexOf(c); if(i>0) gs.push(i); }
+            let ss = []; let temp = [...gs];
+            while(temp.length > 0) {
+                let bt = temp.splice(0,3); let s = bt.reduce((x,y)=>x+y,0);
+                while(s>70 && bt.length>1) { temp.unshift(bt.pop()); s = bt.reduce((x,y)=>x+y,0); }
+                if(s>0 && s<=70) ss.push(s);
+            }
+            let pool = [...new Set([...gs, ...ss])].filter(v => v <= 70);
+
+            if (pool.length < n) {
+                f.style.backgroundColor = "#ffcccc";
+                sagaTalar("Texten är för kort för Nivå " + n + ". Fyll på lite till!");
+                return;
+            }
+
+            if (!bekräftat) {
+                f.style.backgroundColor = "#ccffcc";
+                b.classList.add('pulse-green');
+                b.innerText = "KÖR!";
+                nuvarandeFras = fras;
+                sagaTalar("Då har vi din fras: " + fras + ". Är du nöjd? Tryck på KÖR för att starta.");
+                bekräftat = true;
+            } else {
+                b.classList.remove('pulse-green');
+                b.innerText = "SPELA";
+                f.style.backgroundColor = "white";
+                startaDragning(fras, pool, n);
+                bekräftat = false;
+            }
+        }
+
+        function startaDragning(fras, pool, n) {
+            window.speechSynthesis.cancel();
+            document.getElementById('resultat').innerHTML = "";
+            document.getElementById('sort-btn').style.display = "none";
+            
+            nuvarandeRad = []; let copy = [...pool];
+            while(nuvarandeRad.length < n && copy.length > 0) {
+                nuvarandeRad.push(copy.splice(Math.floor(Math.random()*copy.length),1)[0]);
+            }
+            
+            nuvarandeRad.forEach((num, i) => {
+                setTimeout(() => {
+                    const bl = document.createElement('div'); bl.className = 'keno-ball'; bl.innerText = num;
+                    document.getElementById('resultat').appendChild(bl);
+                    
+                    const m = new SpeechSynthesisUtterance(num.toString());
+                    m.lang = 'sv-SE';
+                    m.onstart = () => { document.getElementById('speaker').classList.add('speaker-active'); document.getElementById('saga-msg').innerText = "Dragningsnummer: " + num; };
+                    m.onend = () => { document.getElementById('speaker').classList.remove('speaker-active'); };
+                    window.speechSynthesis.speak(m);
+                    
+                    if(i === nuvarandeRad.length - 1) {
+                        setTimeout(() => {
+                            document.getElementById('sort-btn').style.display = "block";
+                            document.getElementById('saga-msg').innerText = "Dragning klar. Tryck på Sortera för att se din rad.";
+                        }, 1000);
+                    }
+                }, i * 1100);
+            });
+        }
+
+        function finalSortering() {
+            document.getElementById('sort-btn').style.display = "none";
+            sagaTalar("Sorterar nu."); 
+            
+            setTimeout(() => {
+                nuvarandeRad.sort((x,y) => x-y);
+                const res = document.getElementById('resultat'); res.innerHTML = ""; 
+                nuvarandeRad.forEach(num => {
+                    const bl = document.createElement('div'); bl.className = 'keno-ball'; bl.innerText = num; res.appendChild(bl);
+                });
+                setTimeout(() => {
+                    sagaTalar("Din rad är: " + nuvarandeRad.join(", ") + ". Vill du spela en omgång till? Skriv nytt eller välj i historiken!");
+                    uppdateraHistorik(nuvarandeFras, nuvarandeRad);
+                }, 800);
+            }, 1000);
+        }
+
+        function uppdateraHistorik(fras, rad) {
+            historikData = historikData.filter(i => i.fras !== fras);
+            historikData.unshift({fras: fras, rad: rad.join("-")});
+            if(historikData.length > 5) historikData.pop();
+            const l = document.getElementById('historik-lista'); l.innerHTML = "";
+            historikData.forEach(i => {
+                const d = document.createElement('div'); d.className = 'hist-item';
+                d.onclick = () => { document.getElementById('fras').value = i.fras; bekräftat = false; hanteraSpelaKnapp(); };
+                d.innerHTML = `<span><strong>${i.fras}</strong></span><span>${i.rad}</span>`;
+                l.appendChild(d);
+            });
+        }
+    </script>
+</body>
+</html>
